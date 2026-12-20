@@ -79,7 +79,7 @@ Sessions are saved as `gym-tracker:log:YYYY-MM-DD:workoutId`. Saving one session
 `toISOString()` is UTC, so a 1 a.m. session in Cairo (UTC+2) would be filed under the previous day. Dates are built from the local calendar instead, and a test pins the clock at 1 a.m. to check it.
 
 **Backups that can't lose data.**
-Import validates every entry before writing anything — a damaged file saves nothing. Entries are merged (same day + workout is replaced, everything else kept), and the file carries a `version` so future formats can still read old backups.
+The backup file mirrors storage: an object mapping each key (`gym-tracker:log:2026-12-18:upper`) to its session. Import validates every entry before writing anything — the key's format, the session's shape, and that the key matches the session's own date and workout — so a damaged file saves nothing and the error names the bad entry. Entries are merged (same day + workout is replaced, everything else kept), and files from the earlier `{ app, version, logs }` format still import.
 
 **A rest timer that doesn't drift.**
 Phones throttle timers in background tabs. The timer stores the end time and computes what's left from the clock, so it's still right when you come back to the tab.

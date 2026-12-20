@@ -169,25 +169,21 @@ export function useLastWorkoutLog(workoutId: string): WorkoutLog | null {
 }
 
 // --- Backup: export to / import from a JSON file ---
+//
+// File format: an object mapping each storage key to its log, e.g.
+//   { "gym-tracker:log:2026-12-18:upper": { "date": "2026-12-18", "workoutId": "upper", ... } }
+// Older backups used { app: "gym-tracker", version: 1, exportedAt, logs: WorkoutLog[] };
+// import still reads those so earlier backup files keep working.
 
-const BACKUP_APP = "gym-tracker";
-const BACKUP_VERSION = 1;
+export type Backup = Record<string, WorkoutLog>;
 
-type Backup = {
-  app: typeof BACKUP_APP;
-  version: number;
-  exportedAt: string; // ISO timestamp
-  logs: WorkoutLog[];
-};
+// "gym-tracker:log:2026-12-18:upper" -> date "2026-12-18", workoutId "upper"
+const KEY_PATTERN = new RegExp(`^${PREFIX}:(\\d{4}-\\d{2}-\\d{2}):([^:]+)$`);
 
-// Everything saved, as pretty-printed JSON ready to download
+// Everything saved (newest first), as pretty-printed JSON ready to download
 export function exportBackup(): string {
-  const backup: Backup = {
-    app: BACKUP_APP,
-    version: BACKUP_VERSION,
-    exportedAt: new Date().toISOString(),
-    logs: getAllWorkoutLogs(),
-  };
+  const backup: Backup = {};
+  for (const log of getAllWorkoutLogs()) backup[keyFor(log.date, log.workoutId)] = log;
   return JSON.stringify(backup, null, 2);
 }
 
@@ -212,9 +208,46 @@ function toValidLog(value: unknown): WorkoutLog | null {
   return { date, workoutId, exercises: clean };
 }
 
+// Long or odd keys from a file are shortened before going into an error message
+function showKey(key: string): string {
+  return JSON.stringify(key.length > 60 ? `${key.slice(0, 57)}...` : key);
+}
+
+// Current format: every key must be a gym-tracker key, every value a valid log,
+// and the key must match the log's own date + workout.
+function logsFromKeyedBackup(data: Record<string, unknown>): WorkoutLog[] {
+  const entries = Object.entries(data);
+  if (entries.length > 0 && !entries.some(([key]) => key.startsWith(`${PREFIX}:`))) {
+    throw new Error("This file isn't a Gym Tracker backup.");
+  }
+  return entries.map(([key, value]) => {
+    const match = KEY_PATTERN.exec(key);
+    if (!match) throw new Error(`${showKey(key)} isn't a valid workout key, so nothing was imported.`);
+    const log = toValidLog(value);
+    if (!log) throw new Error(`Entry ${showKey(key)} is damaged, so nothing was imported.`);
+    if (log.date !== match[1] || log.workoutId !== match[2]) {
+      throw new Error(`Entry ${showKey(key)} holds a different date or workout than its key, so nothing was imported.`);
+    }
+    return log;
+  });
+}
+
+// Older format: { app: "gym-tracker", version: 1, exportedAt, logs: [...] }
+function logsFromLegacyBackup(data: { version?: unknown; logs: unknown[] }): WorkoutLog[] {
+  if (typeof data.version !== "number" || data.version > 1) {
+    throw new Error("This backup was made by a newer version of the app.");
+  }
+  const logs = data.logs.map(toValidLog);
+  if (logs.some((log) => log === null)) {
+    throw new Error("This backup has damaged workout entries, so nothing was imported.");
+  }
+  return logs as WorkoutLog[];
+}
+
 // Saves every log in a backup file. Logs with the same date + workout are replaced;
 // everything else already saved is kept. Returns how many logs were imported.
-// Throws an Error with a user-readable message if the file is not a valid backup.
+// Throws an Error with a user-readable message if the file is not a valid backup,
+// in which case nothing is saved.
 export function importBackup(text: string): number {
   let data: unknown;
   try {
@@ -222,23 +255,19 @@ export function importBackup(text: string): number {
   } catch {
     throw new Error("This file isn't valid JSON.");
   }
-
-  const backup = data as Partial<Backup> | null;
-  if (backup?.app !== BACKUP_APP || !Array.isArray(backup.logs)) {
+  if (typeof data !== "object" || data === null || Array.isArray(data)) {
     throw new Error("This file isn't a Gym Tracker backup.");
-  }
-  if (typeof backup.version !== "number" || backup.version > BACKUP_VERSION) {
-    throw new Error("This backup was made by a newer version of the app.");
   }
 
   // Validate everything first, so a bad file saves nothing
-  const logs = backup.logs.map(toValidLog);
-  if (logs.some((log) => log === null)) {
-    throw new Error("This backup has damaged workout entries, so nothing was imported.");
-  }
+  const record = data as Record<string, unknown>;
+  const logs =
+    record.app === "gym-tracker" && Array.isArray(record.logs)
+      ? logsFromLegacyBackup(record as { version?: unknown; logs: unknown[] })
+      : logsFromKeyedBackup(record);
 
   try {
-    for (const log of logs as WorkoutLog[]) {
+    for (const log of logs) {
       localStorage.setItem(keyFor(log.date, log.workoutId), JSON.stringify(log));
     }
   } catch {

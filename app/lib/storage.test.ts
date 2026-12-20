@@ -94,9 +94,22 @@ describe("getLastWorkoutLog", () => {
 });
 
 describe("backup", () => {
+  const upperLog: WorkoutLog = { date: "2026-12-18", workoutId: "upper", exercises: bench("60", "6") };
+  const lowerLog: WorkoutLog = { date: "2026-12-19", workoutId: "lower", exercises: { Squat: [{ kg: "80", reps: "6" }] } };
+
+  it("exports an object of storage key -> log, skipping empty sessions", () => {
+    saveWorkout(upperLog);
+    saveWorkout(lowerLog);
+    saveWorkout({ date: "2026-12-17", workoutId: "push", exercises: bench("", "") });
+    expect(JSON.parse(exportBackup())).toEqual({
+      "gym-tracker:log:2026-12-19:lower": lowerLog,
+      "gym-tracker:log:2026-12-18:upper": upperLog,
+    });
+  });
+
   it("round-trips through export and import", () => {
-    saveWorkout({ date: "2026-12-18", workoutId: "upper", exercises: bench("60", "6") });
-    saveWorkout({ date: "2026-12-19", workoutId: "lower", exercises: { Squat: [{ kg: "80", reps: "6" }] } });
+    saveWorkout(upperLog);
+    saveWorkout(lowerLog);
     const before = getAllWorkoutLogs();
     const file = exportBackup();
 
@@ -106,10 +119,10 @@ describe("backup", () => {
   });
 
   it("replaces the same date + workout but keeps everything else", () => {
-    saveWorkout({ date: "2026-12-18", workoutId: "upper", exercises: bench("60", "6") });
+    saveWorkout(upperLog);
     const file = exportBackup();
-    saveWorkout({ date: "2026-12-18", workoutId: "upper", exercises: bench("70", "3") });
-    saveWorkout({ date: "2026-12-19", workoutId: "lower", exercises: { Squat: [{ kg: "80", reps: "6" }] } });
+    saveWorkout({ ...upperLog, exercises: bench("70", "3") });
+    saveWorkout(lowerLog);
 
     importBackup(file);
     const logs = getAllWorkoutLogs();
@@ -117,36 +130,31 @@ describe("backup", () => {
     expect(logs.find((log) => log.workoutId === "upper")?.exercises["Bench press"][0].kg).toBe("60");
   });
 
+  it("still imports the older { app, version, logs } format", () => {
+    const old = JSON.stringify({ app: "gym-tracker", version: 1, exportedAt: "2026-12-19T10:00:00Z", logs: [upperLog, lowerLog] });
+    expect(importBackup(old)).toBe(2);
+    expect(getAllWorkoutLogs()).toHaveLength(2);
+  });
+
+  const key = "gym-tracker:log:2026-12-18:upper";
   it.each([
     ["not JSON", "nope", /valid JSON/],
+    ["a JSON array", JSON.stringify([upperLog]), /Gym Tracker backup/],
     ["another app's JSON", JSON.stringify({ foo: 1 }), /Gym Tracker backup/],
-    ["a newer version", JSON.stringify({ app: "gym-tracker", version: 99, logs: [] }), /newer version/],
-    [
-      "a bad date",
-      JSON.stringify({ app: "gym-tracker", version: 1, logs: [{ date: "yesterday", workoutId: "upper", exercises: {} }] }),
-      /damaged/,
-    ],
-    [
-      "a ':' in the workout id",
-      JSON.stringify({ app: "gym-tracker", version: 1, logs: [{ date: "2026-12-01", workoutId: "a:b", exercises: {} }] }),
-      /damaged/,
-    ],
+    ["a malformed key", JSON.stringify({ [key]: upperLog, "gym-tracker:log:yesterday:upper": upperLog }), /isn't a valid workout key/],
+    ["a damaged log", JSON.stringify({ [key]: { date: "2026-12-18", workoutId: "upper", exercises: "lots" } }), /Entry "gym-tracker:log:2026-12-18:upper" is damaged/],
+    ["a key that doesn't match its log", JSON.stringify({ "gym-tracker:log:2026-12-18:lower": upperLog }), /different date or workout/],
+    ["an old backup from a newer version", JSON.stringify({ app: "gym-tracker", version: 99, logs: [] }), /newer version/],
+    ["an old backup with a damaged entry", JSON.stringify({ app: "gym-tracker", version: 1, logs: [{ date: "bad", workoutId: "upper", exercises: {} }] }), /damaged/],
   ])("rejects %s and saves nothing", (_name, text, message) => {
-    saveWorkout({ date: "2026-12-18", workoutId: "upper", exercises: bench("60", "6") });
+    saveWorkout(lowerLog);
     expect(() => importBackup(text)).toThrow(message);
     expect(localStorage.length).toBe(1);
   });
 
-  it("rejects the whole file if any entry is damaged", () => {
-    const text = JSON.stringify({
-      app: "gym-tracker",
-      version: 1,
-      logs: [
-        { date: "2026-12-01", workoutId: "upper", exercises: bench("60", "6") },
-        { date: "bad", workoutId: "upper", exercises: {} },
-      ],
-    });
-    expect(() => importBackup(text)).toThrow(/damaged/);
+  it("rejects the whole file if any entry is bad", () => {
+    const text = JSON.stringify({ [key]: upperLog, "gym-tracker:log:2026-12-19:lower": { ...lowerLog, date: "2026-12-20" } });
+    expect(() => importBackup(text)).toThrow(/different date or workout/);
     expect(localStorage.length).toBe(0);
   });
 });

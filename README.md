@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/AmrAbdelkadr/gym-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/AmrAbdelkadr/gym-tracker/actions/workflows/ci.yml)
 
+**Live app: [gym-trackerr-lac.vercel.app](https://gym-trackerr-lac.vercel.app/)** — best on a phone.
+
 A mobile-first workout logger for a 5-day training split. Log your kg and reps at the gym, see what you lifted last time, get told when you beat it, and watch each lift progress over time.
 
 Everything is stored in your browser — no account, no server, no tracking — with a JSON export so you never lose your data.

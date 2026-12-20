@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRef, useState, type ChangeEvent } from "react";
 import { program } from "../data/program";
 import {
+  deleteWorkout,
   exportBackup,
   importBackup,
   todayDate,
@@ -50,6 +51,13 @@ export default function HistoryPage() {
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Import failed.");
     }
+  }
+
+  function handleDelete(log: WorkoutLog, name: string) {
+    const label = `${name} on ${formatDate(log.date)}`;
+    if (!window.confirm(`Delete ${label}? This can't be undone.`)) return;
+    deleteWorkout(log.date, log.workoutId);
+    setMessage(`Deleted ${label}.`);
   }
 
   return (
@@ -111,6 +119,14 @@ export default function HistoryPage() {
                   );
                 })}
               </ul>
+              <div className="flex justify-end mt-3">
+                <button
+                  onClick={() => handleDelete(log, name)}
+                  className="text-sm text-neutral-500 hover:text-red-400"
+                >
+                  Delete
+                </button>
+              </div>
             </div>
           );
         })}

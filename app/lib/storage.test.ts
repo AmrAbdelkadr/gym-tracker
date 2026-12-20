@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  deleteWorkout,
   exportBackup,
   getAllWorkoutLogs,
   getLastWorkoutLog,
@@ -49,6 +50,26 @@ describe("saveWorkout + getAllWorkoutLogs", () => {
     localStorage.setItem("something-else", "hello");
     localStorage.setItem("gym-tracker:log:2026-12-01:upper", "{not json");
     expect(getAllWorkoutLogs()).toEqual([]);
+  });
+});
+
+describe("deleteWorkout", () => {
+  it("removes only the given date + workout", () => {
+    saveWorkout({ date: "2026-12-18", workoutId: "upper", exercises: bench("60", "6") });
+    saveWorkout({ date: "2026-12-18", workoutId: "lower", exercises: { Squat: [{ kg: "80", reps: "6" }] } });
+    saveWorkout({ date: "2026-12-19", workoutId: "upper", exercises: bench("62.5", "6") });
+
+    deleteWorkout("2026-12-18", "upper");
+    expect(getAllWorkoutLogs().map((log) => `${log.date}:${log.workoutId}`)).toEqual([
+      "2026-12-19:upper",
+      "2026-12-18:lower",
+    ]);
+  });
+
+  it("does nothing for a session that isn't saved", () => {
+    saveWorkout({ date: "2026-12-18", workoutId: "upper", exercises: bench("60", "6") });
+    deleteWorkout("2026-01-01", "upper");
+    expect(getAllWorkoutLogs()).toHaveLength(1);
   });
 });
 

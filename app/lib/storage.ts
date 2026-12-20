@@ -98,6 +98,16 @@ export function saveWorkout(log: WorkoutLog): void {
   listeners.forEach((listener) => listener());
 }
 
+// Removes one session (one date + workout). Does nothing if it isn't saved.
+export function deleteWorkout(date: string, workoutId: string): void {
+  try {
+    localStorage.removeItem(keyFor(date, workoutId));
+  } catch {
+    // Storage blocked: nothing we can do here.
+  }
+  listeners.forEach((listener) => listener());
+}
+
 // Today's log for a workout. Returns null on the server and during hydration,
 // then the saved log (or an empty one) once running in the browser.
 export function useWorkoutLog(workoutId: string): WorkoutLog | null {

@@ -1,6 +1,6 @@
 export type Exercise = { name: string; target: string };
 export type Workout = { id: string; name: string; exercises: Exercise[] };
- 
+
 // Amr's split, copied from the workout log
 export const program: Workout[] = [
   { id: "upper", name: "Upper", exercises: [
@@ -50,4 +50,3 @@ export const program: Workout[] = [
     { name: "Farmer's carry (metres)", target: "2x40m" },
   ]},
 ];
- 

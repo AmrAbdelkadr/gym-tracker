@@ -53,7 +53,7 @@ export default function Home() {
           History
         </Link>
       </div>
- 
+
       {/* Workout picker */}
       <div className="flex gap-2 overflow-x-auto mb-6">
         {program.map((w) => (
@@ -68,7 +68,7 @@ export default function Home() {
           </button>
         ))}
       </div>
- 
+
       {lastLog && (
         <p className="text-sm text-neutral-400 mb-4">
           Last {workout.name}: {formatDate(lastLog.date)}
@@ -80,40 +80,39 @@ export default function Home() {
         {workout.exercises.map((ex) => {
           const last = formatSets(lastLog?.exercises[ex.name]);
           return (
-          <div key={ex.name} className="rounded-xl bg-neutral-900 p-4">
-            <div className={`flex justify-between ${last ? "mb-1" : "mb-3"}`}>
-              <span className="font-semibold">{ex.name}</span>
-              <span className="text-neutral-400">{ex.target}</span>
-            </div>
-            {last && (
-              <p className="text-sm text-neutral-500 mb-3">Last: {last}</p>
-            )}
-            {[1, 2].map((set) => (
-              <div key={set} className="flex items-center gap-2 mb-2">
-                <span className="w-12 text-neutral-400">Set {set}</span>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  placeholder="kg"
-                  value={getSet(ex.name, set - 1).kg}
-                  onChange={(e) => updateSet(ex.name, set - 1, "kg", e.target.value)}
-                  className="w-20 rounded bg-neutral-800 p-2"
-                />
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  placeholder="reps"
-                  value={getSet(ex.name, set - 1).reps}
-                  onChange={(e) => updateSet(ex.name, set - 1, "reps", e.target.value)}
-                  className="w-20 rounded bg-neutral-800 p-2"
-                />
+            <div key={ex.name} className="rounded-xl bg-neutral-900 p-4">
+              <div className={`flex justify-between ${last ? "mb-1" : "mb-3"}`}>
+                <span className="font-semibold">{ex.name}</span>
+                <span className="text-neutral-400">{ex.target}</span>
               </div>
-            ))}
-          </div>
+              {last && (
+                <p className="text-sm text-neutral-500 mb-3">Last: {last}</p>
+              )}
+              {[1, 2].map((set) => (
+                <div key={set} className="flex items-center gap-2 mb-2">
+                  <span className="w-12 text-neutral-400">Set {set}</span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    placeholder="kg"
+                    value={getSet(ex.name, set - 1).kg}
+                    onChange={(e) => updateSet(ex.name, set - 1, "kg", e.target.value)}
+                    className="w-20 rounded bg-neutral-800 p-2"
+                  />
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    placeholder="reps"
+                    value={getSet(ex.name, set - 1).reps}
+                    onChange={(e) => updateSet(ex.name, set - 1, "reps", e.target.value)}
+                    className="w-20 rounded bg-neutral-800 p-2"
+                  />
+                </div>
+              ))}
+            </div>
           );
         })}
       </div>
     </main>
   );
 }
- 

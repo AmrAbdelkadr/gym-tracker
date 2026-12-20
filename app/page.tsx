@@ -1,16 +1,24 @@
 "use client";
-import { useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { program } from "./data/program";
 import Link from "next/link";
 import {
   saveWorkout,
+  useAllWorkoutLogs,
   useLastWorkoutLog,
   useWorkoutLog,
   type SetEntry,
 } from "./lib/storage";
 import { formatDate, formatSets } from "./lib/format";
+import { compareSet, isPersonalRecord, previousBests, type Trend } from "./lib/progress";
 
 const EMPTY_SET: SetEntry = { kg: "", reps: "" };
+
+const TREND_STYLE: Record<Trend, { symbol: string; className: string; label: string }> = {
+  up: { symbol: "↑", className: "text-green-400", label: "Better than last time" },
+  same: { symbol: "=", className: "text-neutral-400", label: "Same as last time" },
+  down: { symbol: "↓", className: "text-red-400", label: "Less than last time" },
+};
 
 // Sunday = 0 ... Thursday = 4, matching the Sun to Thu rotation; Upper on other days
 function todayWorkoutId(): string {
@@ -31,6 +39,12 @@ export default function Home() {
   const log = useWorkoutLog(selectedId);
   // Last session of the same workout, to beat today
   const lastLog = useLastWorkoutLog(selectedId);
+  // Heaviest kg per exercise before today, for the PR badge
+  const allLogs = useAllWorkoutLogs();
+  const bests = useMemo(
+    () => (allLogs && log ? previousBests(allLogs, log.date) : new Map<string, number>()),
+    [allLogs, log],
+  );
 
   const workout = program.find((w) => w.id === selectedId)!;
 
@@ -79,36 +93,56 @@ export default function Home() {
       <div className="space-y-4">
         {workout.exercises.map((ex) => {
           const last = formatSets(lastLog?.exercises[ex.name]);
+          const isPR = isPersonalRecord(log?.exercises[ex.name], bests.get(ex.name));
           return (
             <div key={ex.name} className="rounded-xl bg-neutral-900 p-4">
               <div className={`flex justify-between ${last ? "mb-1" : "mb-3"}`}>
-                <span className="font-semibold">{ex.name}</span>
+                <span className="font-semibold">
+                  {ex.name}
+                  {isPR && (
+                    <span className="ml-2 rounded-full bg-yellow-400 px-2 py-0.5 text-xs font-bold text-black">
+                      PR
+                    </span>
+                  )}
+                </span>
                 <span className="text-neutral-400">{ex.target}</span>
               </div>
               {last && (
                 <p className="text-sm text-neutral-500 mb-3">Last: {last}</p>
               )}
-              {[1, 2].map((set) => (
-                <div key={set} className="flex items-center gap-2 mb-2">
-                  <span className="w-12 text-neutral-400">Set {set}</span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    placeholder="kg"
-                    value={getSet(ex.name, set - 1).kg}
-                    onChange={(e) => updateSet(ex.name, set - 1, "kg", e.target.value)}
-                    className="w-20 rounded bg-neutral-800 p-2"
-                  />
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    placeholder="reps"
-                    value={getSet(ex.name, set - 1).reps}
-                    onChange={(e) => updateSet(ex.name, set - 1, "reps", e.target.value)}
-                    className="w-20 rounded bg-neutral-800 p-2"
-                  />
-                </div>
-              ))}
+              {[1, 2].map((set) => {
+                const trend = compareSet(getSet(ex.name, set - 1), lastLog?.exercises[ex.name]?.[set - 1]);
+                return (
+                  <div key={set} className="flex items-center gap-2 mb-2">
+                    <span className="w-12 text-neutral-400">Set {set}</span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      placeholder="kg"
+                      value={getSet(ex.name, set - 1).kg}
+                      onChange={(e) => updateSet(ex.name, set - 1, "kg", e.target.value)}
+                      className="w-20 rounded bg-neutral-800 p-2"
+                    />
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      placeholder="reps"
+                      value={getSet(ex.name, set - 1).reps}
+                      onChange={(e) => updateSet(ex.name, set - 1, "reps", e.target.value)}
+                      className="w-20 rounded bg-neutral-800 p-2"
+                    />
+                    {trend && (
+                      <span
+                        className={`w-6 text-center text-lg font-bold ${TREND_STYLE[trend].className}`}
+                        title={TREND_STYLE[trend].label}
+                        aria-label={TREND_STYLE[trend].label}
+                      >
+                        {TREND_STYLE[trend].symbol}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           );
         })}

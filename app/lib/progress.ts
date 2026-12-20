@@ -51,3 +51,49 @@ export function isPersonalRecord(todaySets: SetEntry[] | undefined, previousBest
   const today = bestKg(todaySets);
   return today !== null && previousBest !== undefined && today > previousBest;
 }
+
+// --- Progress over time (for the progress page) ---
+
+export type ProgressPoint = { date: string; value: number };
+export type ExerciseProgress = { unit: "kg" | "reps"; points: ProgressPoint[] };
+
+// Most reps among some sets, or null if none has reps
+function bestReps(sets: SetEntry[] | undefined): number | null {
+  const reps = (sets ?? [])
+    .map((set) => toNumber(set?.reps ?? ""))
+    .filter((r): r is number => r !== null && r > 0);
+  return reps.length > 0 ? Math.max(...reps) : null;
+}
+
+// One point per date: the heaviest kg that day, oldest first. Exercises that are
+// never weighted (planks, carries) use the most reps instead.
+export function exerciseProgress(logs: WorkoutLog[], exercise: string): ExerciseProgress {
+  const sessions = logs.filter((log) => log.exercises[exercise]);
+  const unit = sessions.some((log) => bestKg(log.exercises[exercise]) !== null) ? "kg" : "reps";
+  const measure = unit === "kg" ? bestKg : bestReps;
+
+  // The same exercise can be in two workouts on one day: keep the better one
+  const byDate = new Map<string, number>();
+  for (const log of sessions) {
+    const value = measure(log.exercises[exercise]);
+    if (value !== null && value > (byDate.get(log.date) ?? -Infinity)) byDate.set(log.date, value);
+  }
+  const points = [...byDate]
+    .map(([date, value]) => ({ date, value }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  return { unit, points };
+}
+
+// Exercises with at least one logged value: `preferredOrder` first (your program),
+// then anything else that was saved, alphabetically.
+export function exercisesWithData(logs: WorkoutLog[], preferredOrder: string[]): string[] {
+  const logged = new Set<string>();
+  for (const log of logs) {
+    for (const [name, sets] of Object.entries(log.exercises)) {
+      if (bestKg(sets) !== null || bestReps(sets) !== null) logged.add(name);
+    }
+  }
+  const ordered = [...new Set(preferredOrder)].filter((name) => logged.has(name));
+  const extra = [...logged].filter((name) => !ordered.includes(name)).sort();
+  return [...ordered, ...extra];
+}

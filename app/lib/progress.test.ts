@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { bestKg, compareSet, isPersonalRecord, previousBests } from "./progress";
+import {
+  bestKg,
+  compareSet,
+  exerciseProgress,
+  exercisesWithData,
+  isPersonalRecord,
+  previousBests,
+} from "./progress";
 import type { WorkoutLog } from "./storage";
 
 const set = (kg: string, reps: string) => ({ kg, reps });
@@ -57,5 +64,52 @@ describe("previousBests + isPersonalRecord", () => {
     expect(isPersonalRecord([set("60", "8")], bests.get("Bench press"))).toBe(false);
     expect(isPersonalRecord([set("100", "1")], bests.get("Squat"))).toBe(false); // first time
     expect(isPersonalRecord([set("", "")], bests.get("Bench press"))).toBe(false);
+  });
+});
+
+describe("exerciseProgress", () => {
+  it("returns the top kg per date, oldest first, merging the same day", () => {
+    const logs: WorkoutLog[] = [
+      { date: "2026-12-17", workoutId: "push", exercises: { "Lateral raise": [set("10", "12")] } },
+      { date: "2026-12-10", workoutId: "upper", exercises: { "Lateral raise": [set("8", "15"), set("9", "12")] } },
+      { date: "2026-12-17", workoutId: "upper", exercises: { "Lateral raise": [set("12", "8")] } },
+      { date: "2026-12-12", workoutId: "upper", exercises: { "Lateral raise": [set("", "")] } }, // empty: skipped
+    ];
+    expect(exerciseProgress(logs, "Lateral raise")).toEqual({
+      unit: "kg",
+      points: [
+        { date: "2026-12-10", value: 9 },
+        { date: "2026-12-17", value: 12 },
+      ],
+    });
+  });
+
+  it("uses reps for exercises that are never weighted", () => {
+    const logs: WorkoutLog[] = [
+      { date: "2026-12-11", workoutId: "lower", exercises: { Plank: [set("", "45"), set("", "50")] } },
+    ];
+    expect(exerciseProgress(logs, "Plank")).toEqual({ unit: "reps", points: [{ date: "2026-12-11", value: 50 }] });
+  });
+
+  it("is empty for an exercise that was never logged", () => {
+    expect(exerciseProgress([], "Squat").points).toEqual([]);
+  });
+});
+
+describe("exercisesWithData", () => {
+  const logs: WorkoutLog[] = [
+    {
+      date: "2026-12-10",
+      workoutId: "upper",
+      exercises: { "Biceps curl": [set("12", "12")], "Bench press": [set("60", "6")], Unlogged: [set("", "")], "Old move": [set("20", "10")] },
+    },
+  ];
+
+  it("lists logged exercises in program order, then the rest alphabetically", () => {
+    expect(exercisesWithData(logs, ["Bench press", "Squat", "Biceps curl", "Bench press"])).toEqual([
+      "Bench press",
+      "Biceps curl",
+      "Old move",
+    ]);
   });
 });

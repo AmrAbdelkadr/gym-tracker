@@ -64,9 +64,14 @@ export default function Home() {
     <main className="mx-auto max-w-md p-4 pb-24 text-white bg-black min-h-screen">
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-2xl font-bold">Gym Tracker</h1>
-        <Link href="/history" className="text-neutral-400 hover:text-white">
-          History
-        </Link>
+        <nav className="flex gap-4">
+          <Link href="/progress" className="text-neutral-400 hover:text-white">
+            Progress
+          </Link>
+          <Link href="/history" className="text-neutral-400 hover:text-white">
+            History
+          </Link>
+        </nav>
       </div>
 
       {/* Workout picker */}

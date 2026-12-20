@@ -61,7 +61,7 @@ export default function HistoryPage() {
   }
 
   return (
-    <main className="mx-auto max-w-md p-4 text-white bg-black min-h-screen">
+    <main className="mx-auto w-full max-w-md p-4 text-white bg-black min-h-screen">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold">History</h1>
         <Link href="/" className="text-neutral-400 hover:text-white">

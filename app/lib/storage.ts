@@ -115,8 +115,9 @@ export function useWorkoutLog(workoutId: string): WorkoutLog | null {
   }, [raw, workoutId]);
 }
 
-// Every saved log with at least one set filled in, newest date first
-function readAllLogs(): WorkoutLog[] {
+// Every saved log with at least one set filled in, newest date first.
+// Plain function (not a hook): use useAllWorkoutLogs() in components.
+export function getAllWorkoutLogs(): WorkoutLog[] {
   const logs: WorkoutLog[] = [];
   try {
     for (let i = 0; i < localStorage.length; i++) {
@@ -140,7 +141,7 @@ function readAllLogs(): WorkoutLog[] {
 export function useAllWorkoutLogs(): WorkoutLog[] | null {
   const raw = useSyncExternalStore(
     subscribe,
-    () => JSON.stringify(readAllLogs()), // client
+    () => JSON.stringify(getAllWorkoutLogs()), // client
     () => null, // server
   );
   return useMemo(() => (raw ? (JSON.parse(raw) as WorkoutLog[]) : null), [raw]);
@@ -175,7 +176,7 @@ export function exportBackup(): string {
     app: BACKUP_APP,
     version: BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
-    logs: readAllLogs(),
+    logs: getAllWorkoutLogs(),
   };
   return JSON.stringify(backup, null, 2);
 }
@@ -236,4 +237,10 @@ export function importBackup(text: string): number {
     listeners.forEach((listener) => listener()); // refresh the UI once
   }
   return logs.length;
+}
+
+// Plain-function version of useLastWorkoutLog, for code outside React (and tests)
+export function getLastWorkoutLog(workoutId: string): WorkoutLog | null {
+  const raw = readLastRaw(workoutId);
+  return raw ? parseLog(raw) : null;
 }

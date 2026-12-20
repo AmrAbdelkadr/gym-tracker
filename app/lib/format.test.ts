@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { formatDate, formatSets } from "./format";
+
+describe("formatSets", () => {
+  it("joins filled sets", () => {
+    expect(
+      formatSets([
+        { kg: "60", reps: "6" },
+        { kg: "60", reps: "5" },
+      ]),
+    ).toBe("60kg × 6 · 60kg × 5");
+  });
+
+  it("shows a dash for a missing kg or reps", () => {
+    expect(formatSets([{ kg: "", reps: "12" }, { kg: "40", reps: "" }])).toBe(
+      "–kg × 12 · 40kg × –",
+    );
+  });
+
+  it("skips empty sets", () => {
+    expect(formatSets([{ kg: "", reps: "" }, { kg: "50", reps: "8" }])).toBe("50kg × 8");
+  });
+
+  it("returns null when nothing was filled in", () => {
+    expect(formatSets(undefined)).toBeNull();
+    expect(formatSets([])).toBeNull();
+    expect(formatSets([{ kg: "", reps: "" }])).toBeNull();
+  });
+});
+
+describe("formatDate", () => {
+  it("keeps the same calendar day (parsed as local time, not UTC)", () => {
+    // Compare with a Date built in local time, so the test works in any language
+    const expected = new Date(2026, 11, 18).toLocaleDateString(undefined, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    });
+    expect(formatDate("2026-12-18")).toBe(expected);
+  });
+});

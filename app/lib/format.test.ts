@@ -11,10 +11,12 @@ describe("formatSets", () => {
     ).toBe("60kg × 6 · 60kg × 5");
   });
 
-  it("shows a dash for a missing kg or reps", () => {
-    expect(formatSets([{ kg: "", reps: "12" }, { kg: "40", reps: "" }])).toBe(
-      "–kg × 12 · 40kg × –",
-    );
+  it("shows just the reps when there's no weight (planks, carries)", () => {
+    expect(formatSets([{ kg: "", reps: "45" }, { kg: "", reps: "40" }])).toBe("45 · 40");
+  });
+
+  it("shows a dash for missing reps", () => {
+    expect(formatSets([{ kg: "40", reps: "" }])).toBe("40kg × –");
   });
 
   it("skips empty sets", () => {

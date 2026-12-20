@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatSets } from "./format";
+import { formatDate, formatSets, formatTimer } from "./format";
 
 describe("formatSets", () => {
   it("joins filled sets", () => {
@@ -37,5 +37,18 @@ describe("formatDate", () => {
       day: "numeric",
     });
     expect(formatDate("2026-12-18")).toBe(expected);
+  });
+});
+
+describe("formatTimer", () => {
+  it("formats minutes and padded seconds", () => {
+    expect(formatTimer(90)).toBe("1:30");
+    expect(formatTimer(120)).toBe("2:00");
+    expect(formatTimer(5)).toBe("0:05");
+  });
+
+  it("rounds partial seconds up and never goes negative", () => {
+    expect(formatTimer(4.2)).toBe("0:05");
+    expect(formatTimer(-3)).toBe("0:00");
   });
 });

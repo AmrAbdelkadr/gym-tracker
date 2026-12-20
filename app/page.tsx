@@ -11,6 +11,7 @@ import {
 } from "./lib/storage";
 import { formatDate, formatSets } from "./lib/format";
 import { compareSet, isPersonalRecord, previousBests, type Trend } from "./lib/progress";
+import RestTimer from "./components/RestTimer";
 
 const EMPTY_SET: SetEntry = { kg: "", reps: "" };
 
@@ -60,7 +61,7 @@ export default function Home() {
   }
 
   return (
-    <main className="mx-auto max-w-md p-4 text-white bg-black min-h-screen">
+    <main className="mx-auto max-w-md p-4 pb-24 text-white bg-black min-h-screen">
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-2xl font-bold">Gym Tracker</h1>
         <Link href="/history" className="text-neutral-400 hover:text-white">
@@ -147,6 +148,8 @@ export default function Home() {
           );
         })}
       </div>
+      {/* pb-24 on <main> keeps the last exercise above this bar */}
+      <RestTimer />
     </main>
   );
 }
